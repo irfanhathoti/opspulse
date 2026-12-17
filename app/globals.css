@@ -229,8 +229,16 @@ th {
 th:first-child,
 td:first-child {
   text-align: left;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: 1px 0 #e7ecf4;
 }
-tr:hover {
+td:first-child {
+  background: white;
+}
+tr:hover,
+tr:hover td:first-child {
   background: #f8fbff;
 }
 .foot {
@@ -240,7 +248,8 @@ dialog {
   margin: auto;
   border-radius: 16px;
   width: min(92%, 490px);
-  color: inherit;
+  color: #12213a;
+  background: white;
   padding: 24px;
 }
 dialog p {

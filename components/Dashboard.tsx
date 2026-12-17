@@ -35,8 +35,8 @@ function Quality({ dataset }: { dataset: Dataset }) {
         </p>
         <ul className="list-disc pl-5 space-y-3">
           <li>
-            {q.duplicatesRemoved} exact duplicates removed. {q.orderingIssues}{" "}
-            date inversions corrected by sorting.
+            Exact duplicates removed · {q.duplicatesRemoved}. Out-of-order
+            records sorted · {q.orderingIssues}.
           </li>
           {q.quarantinedRecords.map((r, i) => (
             <li key={i}>
@@ -56,15 +56,16 @@ function Quality({ dataset }: { dataset: Dataset }) {
             combined P95.
           </li>
           <li>
-            {q.negativeCosts} negative cost entries retained as reported. Their
-            cause is unknown. Missing costs · {q.missingCost}.
+            Negative costs retained · {q.negativeCosts}. The source gives no
+            reason for these amounts. Missing costs · {q.missingCost}.
           </li>
         </ul>
         <h2 className="mt-6">Alert criteria</h2>
         <p>
-          Weighted error rate rose by at least 0.5 percentage points and 50%
-          over two consecutive weeks, or by 0.5 points from zero. Each week
-          requires 6 reporting days and 10,000 requests.
+          An alert requires a rise of at least 0.5 percentage points and 50% in
+          the weighted error rate between consecutive weeks. From zero, only the
+          0.5-point threshold applies. Each week needs at least 6 reporting days
+          and 10,000 requests.
         </p>
       </dialog>
     </>
@@ -173,13 +174,16 @@ function Overview({ dataset }: { dataset: Dataset }) {
             placeholder="Search services"
             aria-label="Search services"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setService("");
+              setSearch(e.target.value);
+            }}
           />
         </label>
         <select
           aria-label="Service"
           value={service}
-          onChange={(e) => setService(e.target.value)}
+          onChange={(e) => select(e.target.value)}
         >
           <option value="">All Services</option>
           {services.map((s) => (
@@ -218,7 +222,14 @@ function Overview({ dataset }: { dataset: Dataset }) {
               " and " +
               maxDate +
               "."
-            : "No records match these filters."}{" "}
+            : missing.length
+              ? missing.map(({ service, date }) => (
+                  <p key={service + date}>
+                    No usage data was reported for {service} on {day(date)}.
+                    Missing observations are excluded from calculations.
+                  </p>
+                ))
+              : "No records match these filters."}{" "}
           <button onClick={reset}>Reset filters</button>
         </section>
       ) : (

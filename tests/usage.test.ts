@@ -6,6 +6,37 @@ import { GET } from "../app/api/usage/route";
 import raw from "../data/service-usage.json";
 const base = raw[0],
   { data, quality, meta } = clean(raw);
+test("missing cost makes the total unavailable", () => {
+  expect(totals([base, { ...base, cost_usd: null }]).cost).toBeNull();
+});
+test.each([
+  [100, 150, 10000, 6, true],
+  [100, 149, 10000, 7, false],
+  [500, 550, 10000, 7, false],
+  [10, 20, 10000, 7, false],
+  [0, 50, 10000, 7, true],
+  [100, 200, 9999, 7, null],
+  [100, 200, 10000, 5, null],
+] as const)(
+  "weekly errors %i to %i with %i requests and %i days",
+  (before, after, traffic, count, expected) => {
+    const rows = [before, after].flatMap((errors, week) =>
+      Array.from({ length: count }, (_, i) => ({
+        ...base,
+        date: shift(base.date, 7 * week + i),
+        requests: i === 0 ? traffic - 1000 * (count - 1) : 1000,
+        errors: i === 0 ? errors : 0,
+      })),
+    );
+    const result = compare(rows, base.date, shift(base.date, 13));
+    expect(result?.worse ?? null).toBe(expected);
+    if (result) {
+      expect(result.multiple).toBe(before ? after / before : null);
+      expect(result.recentStart).toBe(shift(base.date, 7));
+      expect(result.previousEnd).toBe(shift(base.date, 6));
+    }
+  },
+);
 test("audit and coverage for supplied file", () => {
   expect(quality).toMatchObject({
     rawRecords: 241,

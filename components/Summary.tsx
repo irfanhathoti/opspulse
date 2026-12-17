@@ -8,7 +8,7 @@ import {
   Info,
 } from "lucide-react";
 import type { Stats } from "../lib/aggregate";
-import { money, rate, num, short } from "../lib/format";
+import { day, money, rate, num, short } from "../lib/format";
 function Spark({ values }: { values: (number | null)[] }) {
   const valid = values.filter((v) => v !== null);
   if (valid.length < 2) return null;
@@ -95,7 +95,9 @@ export function Cards({
 }
 type Props = Pick<Stats, "services"> & { select: (name: string) => void };
 export function Insights({ services, select }: Props) {
-  const warnings = services.filter((s) => s.trend?.worse);
+  const warnings = services.flatMap(({ name, trend }) =>
+    trend?.worse ? [{ name, trend }] : [],
+  );
   const incomplete = services.filter((s) => !s.trend).length;
   return (
     <div className="grid gap-2">
@@ -103,12 +105,21 @@ export function Insights({ services, select }: Props) {
         <article className="alert" key={name}>
           <TrendingUp size={21} />
           <div>
-            <b>{name} error rate is rising</b>
+            <b>
+              {name} error rate{" "}
+              {trend.multiple === null
+                ? "rose from zero"
+                : "rose to " +
+                  trend.multiple.toFixed(1) +
+                  "× its previous level"}
+            </b>
             <p>
-              {rate(trend!.previous)} → {rate(trend!.recent)} (+
-              {trend!.change.toFixed(2)} percentage points) in the last 7 days
-              vs. the previous 7. Check recent deploys and logs.
+              {day(trend.previousStart)}–{day(trend.previousEnd)} ·{" "}
+              {rate(trend.previous)} → {day(trend.recentStart)}–
+              {day(trend.recentEnd)} · {rate(trend.recent)} (+
+              {trend.change.toFixed(2)} percentage points).
             </p>
+            <p>Check recent deployments, dependencies and error logs.</p>
           </div>
           <button onClick={() => select(name)}>
             View service <ArrowRight size={15} />

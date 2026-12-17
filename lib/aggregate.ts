@@ -24,24 +24,30 @@ export function totals(rows: Row[]) {
 }
 export function compare(rows: Row[], from: string, to: string) {
   if (shift(to, -13) < from) return null;
-  function windowRate(offset: number) {
-    const subset = rows.filter(
-      (r) => r.date >= shift(to, offset - 6) && r.date <= shift(to, offset),
-    );
+  function windowRate(start: string, end: string) {
+    const subset = rows.filter((r) => r.date >= start && r.date <= end);
     const summary = totals(subset);
     return new Set(subset.map((r) => r.date)).size >= 6 &&
       summary.requests >= 10000
       ? summary.rate
       : null;
   }
-  const previous = windowRate(-7),
-    recent = windowRate(0);
+  const previousStart = shift(to, -13),
+    previousEnd = shift(to, -7),
+    recentStart = shift(to, -6);
+  const previous = windowRate(previousStart, previousEnd),
+    recent = windowRate(recentStart, to);
   if (previous === null || recent === null) return null;
   const change = recent - previous;
   return {
     previous,
     recent,
     change,
+    previousStart,
+    previousEnd,
+    recentStart,
+    recentEnd: to,
+    multiple: previous === 0 ? null : recent / previous,
     worse: change >= 0.5 && recent >= previous * 1.5,
   };
 }
